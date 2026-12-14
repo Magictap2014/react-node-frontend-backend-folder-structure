@@ -1,24 +1,32 @@
 services:
 
   feedback-wall:
-    image: ${CGC_FEEDBACK_WALL_BACKEND_IMAGE:-magictap-backend:latest}
-    container_name: ${CGC_FEEDBACK_WALL_CONTAINER_NAME:-feedback-wall-backend}
+    # Build locally with `docker compose build` (production stage), or pull the image from ECR.
+    image: ${PRINTING_PRESS_BACKEND_IMAGE:-magictap-backend:latest}
+    container_name: ${PRINTING_PRESS_CONTAINER_NAME:-printing-press-backend}
     restart: always
     ports:
-      - "127.0.0.1:${CGC_FEEDBACK_WALL_HOST_PORT:-8007}:${CGC_FEEDBACK_WALL_CONTAINER_PORT:-5007}"
+      - "127.0.0.1:${PRINTING_PRESS_HOST_PORT:-5014}:${PRINTING_PRESS_CONTAINER_PORT:-5014}"
+    # backend/.env holds the database (MONGO_URI), Redis (REDIS_URL), PORT, PREFIX and print settings.
+    # Compose does not override them, so the backend always reads the same values as when run directly.
     env_file:
       - .env
-      - .env.cgc-registration-poster
+      - .printing-press
+    # Outbound traffic (S3) goes through squid on port 3131. Local services stay direct (NO_PROXY).
+    # NODE_USE_ENV_PROXY=1 is required: Node 24 ignores HTTP(S)_PROXY unless it is set (tested).
     environment:
-      - MONGO_DATABASE_URL=${CGC_FEEDBACK_WALL_MONGO_DATABASE_URL:-mongodb://magictap-mongodb:27017/magictap-db}
-      - REDIS_URL=${CGC_FEEDBACK_WALL_REDIS_URL:-redis://magictap-redis:6379/0}
+      - HTTP_PROXY=http://host.docker.internal:3131
+      - HTTPS_PROXY=http://host.docker.internal:3131
+      - NO_PROXY=localhost,127.0.0.1,host.docker.internal,magictap-postgres,magictap-redis
+      - NODE_USE_ENV_PROXY=1
     extra_hosts:
-      - "host.docker.internal:host-gateway"          
+      - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${CGC_FEEDBACK_WALL_CONTAINER_PORT:-5007}/feedback-wall/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:${PRINTING_PRESS_CONTAINER_PORT:-5014}/api/health"]
       interval: 30s
-      timeout: 10s
+      timeout: 5s
       retries: 3
+      start_period: 20s
     networks:
       - magictap-network
 
