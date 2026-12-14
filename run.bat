@@ -8,11 +8,11 @@ set "PROJECT_DIR=%~dp0"
 set "BACKEND_DIR=%PROJECT_DIR%backend"
 set "FRONTEND_DIR=%PROJECT_DIR%frontend"
 
-set "BACKEND_PORT=5010"
+set "BACKEND_PORT=5012"
 set "FRONTEND_PORT=5177"
 
-set "BACKEND_HEALTH_PATH=/iocl-cube/api/health"
-set "FRONTEND_PATH=/iocl-cube/"
+set "BACKEND_HEALTH_PATH=/iocl-pick-to-play/api/health"
+set "FRONTEND_PATH=/iocl-pick-to-play/"
 
 set "BACKEND_URL=http://127.0.0.1:%BACKEND_PORT%%BACKEND_HEALTH_PATH%"
 set "FRONTEND_LOCAL_URL=http://127.0.0.1:%FRONTEND_PORT%%FRONTEND_PATH%"

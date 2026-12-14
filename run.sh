@@ -6,11 +6,11 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$PROJECT_DIR/backend"
 FRONTEND_DIR="$PROJECT_DIR/frontend"
 
-BACKEND_PORT=5010
+BACKEND_PORT=5012
 FRONTEND_PORT=5177
 
-BACKEND_HEALTH_PATH="/iocl-cube/api/health"
-FRONTEND_PATH="/iocl-cube/kiosk"
+BACKEND_HEALTH_PATH="/iocl-pick-to-play/api/health"
+FRONTEND_PATH="/iocl-pick-to-play/kiosk"
 
 BACKEND_PID=""
 FRONTEND_PID=""
@@ -255,7 +255,7 @@ echo "Available IPv4 network addresses:"
 
 if command -v ip >/dev/null 2>&1; then
     ip -o -4 addr show up scope global 2>/dev/null |
-        awk '{split($4,a,"/"); print "http://" a[1] ":5177/iocl-cube/"}'
+        awk '{split($4,a,"/"); print "http://" a[1] ":5177/iocl-pick-to-play/"}'
 fi
 
 echo "============================================================"
