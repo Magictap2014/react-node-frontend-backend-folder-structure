@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# PrintingPress CUPS backend.
+#
+# Every PrintingPress queue sends its jobs here. The queue's address says where the job goes: a setup page
+# (printingpress:/<setupId>) or every bound printer (printingpress:/ALL).
+# CUPS hands the job over as PostScript; Ghostscript turns it into PDF, and the PDF is sent to the PrintingPress
+# driver on this computer, which prints it on the printer bound to that setup page, laid out on its paper.
+#
+# Install once, as root:
+#   sudo install -m 755 printer/cups/printingpress /usr/lib/cups/backend/printingpress
+#   sudo systemctl restart cups
+#
+# Driver port: DRIVER_LOCAL_PORT in printer/.env (default 9124). Set PRINTINGPRESS_DRIVER_PORT if you change it.
+
+import base64
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+DRIVER_PORT = os.environ.get('PRINTINGPRESS_DRIVER_PORT', '9124')
+GHOSTSCRIPT = '/usr/bin/gs'
+
+
+LOG_FILE = '/tmp/printingpress-backend.log'  # CUPS does not keep a backend's error text, so it is also written here
+
+
+def note(message):
+    try:
+        with open(LOG_FILE, 'a', encoding='utf-8') as log:
+            log.write(time.strftime('%Y-%m-%d %H:%M:%S ') + message + '\n')
+    except OSError:
+        pass
+
+
+def fail(message):
+    note(f'ERROR: {message}')
+    sys.stderr.write(f'ERROR: {message}\n')
+    sys.exit(1)
+
+
+def main():
+    # CUPS runs a backend with no arguments to list the devices it offers.
+    if len(sys.argv) < 2:
+        print('direct printingpress "Unknown" "PrintingPress setup page"')
+        return
+
+    # CUPS arguments: 1 device URI, 2 job id, 3 user, 4 title, 5 copies, 6 options, 7 file (absent: data on stdin).
+    uri = sys.argv[1]
+    title = sys.argv[4] if len(sys.argv) > 4 else 'Document'
+    source = sys.argv[7] if len(sys.argv) > 7 else None
+    setup_id = uri.split(':', 1)[1].lstrip('/') if ':' in uri else ''
+    if not setup_id:
+        fail('the printer address has no setup page')
+
+    data = open(source, 'rb').read() if source else sys.stdin.buffer.read()
+    with tempfile.TemporaryDirectory(prefix='printingpress-') as work:
+        job_in = os.path.join(work, 'job.ps')
+        job_pdf = os.path.join(work, 'job.pdf')
+        with open(job_in, 'wb') as f:
+            f.write(data)
+        converted = subprocess.run(
+            [GHOSTSCRIPT, '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', f'-sOutputFile={job_pdf}', '-f', job_in],
+            capture_output=True,
+        )
+        if converted.returncode != 0 or not os.path.exists(job_pdf):
+            fail('could not convert the job to PDF')
+        with open(job_pdf, 'rb') as f:
+            pdf_bytes = f.read()
+
+    document = {'name': title, 'mime': 'application/pdf', 'data': base64.b64encode(pdf_bytes).decode('ascii')}
+    # printingpress:/ALL is the all-printers queue: the driver prints on every printer bound to this computer.
+    request_body = {'allSetups': True, 'document': document} if setup_id == 'ALL' else {'setupId': setup_id, 'document': document}
+    body = json.dumps(request_body).encode('utf-8')
+    request = urllib.request.Request(
+        f'http://127.0.0.1:{DRIVER_PORT}/print',
+        data=body,
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            note(f'sent "{title}" to the driver for {setup_id}: {response.read().decode("utf-8", "replace")[:300]}')
+    except urllib.error.HTTPError as err:
+        fail(f'the PrintingPress driver refused the job: {err.read().decode("utf-8", "replace")}')
+    except OSError as err:
+        fail(f'the PrintingPress driver is not running ({err})')
+
+
+if __name__ == '__main__':
+    main()
