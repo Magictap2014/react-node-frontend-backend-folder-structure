@@ -11,6 +11,19 @@ sudo cp deploy/nginx/proxy-timeouts.conf          /etc/nginx/snippets/proxy-time
 sudo cp deploy/nginx/sandbox-backend-logs.conf    /etc/nginx/snippets/sandbox-backend-logs.conf
 sudo cp deploy/nginx/born-straggler-logs.conf     /etc/nginx/snippets/born-straggler-logs.conf
 
+# Printing Press (cgc.magictap.co.in + sandbox-backend.magictap.global)
+sudo cp deploy/printing-press/nginx/backend-common/backend-upstreams.conf   /etc/nginx/conf.d/backend-upstreams.conf
+sudo cp deploy/printing-press/nginx/backend-common/backend-rate-limit.conf  /etc/nginx/conf.d/backend-rate-limit.conf
+sudo cp deploy/printing-press/nginx/backend-common/app-specific/printing-press-logs.conf /etc/nginx/snippets/printing-press-logs.conf
+sudo cp deploy/printing-press/nginx/backend-common/app-specific/printing-press.conf /etc/nginx/backend-configs/printing-press.conf
+sudo cp deploy/printing-press/nginx/frontend.conf /etc/nginx/sites-available/frontend.conf
+sudo cp deploy/printing-press/nginx/gzip_security.conf                  /etc/nginx/conf.d/gzip_security.conf
+sudo cp deploy/printing-press/nginx/backend-common/proxy-timeouts.conf      /etc/nginx/snippets/proxy-timeouts.conf
+
+# HTTP/3 (QUIC) needs UDP 443 open. Check the nginx build supports it, then reload.
+nginx -V 2>&1 | grep -o "with-http_v3_module" || echo "nginx has no HTTP/3 support: rebuild or install a build with http_v3_module"
+sudo ufw allow 443/udp 2>/dev/null || true
+
 # Per-project location blocks (included inside the sandbox-backend server block)
 sudo mkdir -p /etc/nginx/backend-configs
 sudo cp deploy/nginx/born-straggler.conf          /etc/nginx/backend-configs/born-straggler.conf

@@ -18,6 +18,10 @@ sudo cp deploy/squid/born-struggler-domains.txt   /etc/squid/domains/born-strugg
 sudo cp deploy/cgc-registration/squid/common-backend/app-specific/cgc-registration-poster.conf   /etc/squid/projects/cgc-registration-poster.conf
 sudo cp deploy/cgc-registration/squid/common-backend/app-specific/cgc-registration-poster-domain.txt  /etc/squid/domains/cgc-registration-poster.txt
 
+# Printing Press → port 3130 (files live under deploy/printing-press/squid/)
+sudo cp deploy/printing-press/squid/common-backend/app-specific/printing-press.conf       /etc/squid/projects/printing-press.conf
+sudo cp deploy/printing-press/squid/common-backend/app-specific/printing-press-domain.txt /etc/squid/domains/printing-press.txt
+
 # Add a project: copy born-struggler.conf → <project>.conf, change port (next free: 3131…), name=, acl names, domains file, log file
 
 --------------------------------------------------- Test & reload ----------------------------------------------

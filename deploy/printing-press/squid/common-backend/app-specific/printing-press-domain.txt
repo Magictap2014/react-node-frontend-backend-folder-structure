@@ -1,0 +1,8 @@
+# Install: /etc/squid/domains/printing-press.txt — leading dot matches all subdomains
+#
+# Outbound only, for the printing-press backend container.
+# The backend reaches MongoDB and Redis on the local network, and the printer driver connects inbound,
+# so it never needs the proxy for those. Localhost (the printer agent on 127.0.0.1) is blocked by design in squid.conf.
+
+# S3 (AWS_REGION bucket, e.g. s3.<region>.amazonaws.com)
+.amazonaws.com
